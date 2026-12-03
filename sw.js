@@ -1,7 +1,7 @@
 const files=["./", "./app.webmanifest", "./geometry.js", "./home-192.png", "./home-512.png", "./index.html", "./plan.png", "./reel.mp4", "./tour.html", "./panoramas/0.js", "./panoramas/1.js", "./panoramas/10.js", "./panoramas/11.js", "./panoramas/12.js", "./panoramas/13.js", "./panoramas/14.js", "./panoramas/15.js", "./panoramas/16.js", "./panoramas/17.js", "./panoramas/18.js", "./panoramas/19.js", "./panoramas/2.js", "./panoramas/20.js", "./panoramas/21.js", "./panoramas/22.js", "./panoramas/23.js", "./panoramas/24.js", "./panoramas/25.js", "./panoramas/26.js", "./panoramas/27.js", "./panoramas/28.js", "./panoramas/29.js", "./panoramas/3.js", "./panoramas/30.js", "./panoramas/31.js", "./panoramas/32.js", "./panoramas/33.js", "./panoramas/34.js", "./panoramas/35.js", "./panoramas/36.js", "./panoramas/4.js", "./panoramas/5.js", "./panoramas/6.js", "./panoramas/7.js", "./panoramas/8.js", "./panoramas/9.js"];
 const store='flats-tour-v1';
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const c=await caches.open(store);if(await c.match('offline-ready')){const r=await fetch(new Request('./index.html',{cache:'reload'}));if(!r.ok)throw Error('Plan update unavailable');await c.put('./index.html',r.clone());await c.put('./',r)}await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data!=='save')return;e.waitUntil((async()=>{
  try{const c=await caches.open(store);for(const [i,url] of files.entries()){
  if(!await c.match(url))await c.add(url);
