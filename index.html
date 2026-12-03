@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Home Tour</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="home-192.png"><meta name="theme-color" content="#173b37"><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#173d39;font-family:system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:0;position:relative}section{position:absolute;inset:0;overflow:hidden}section[hidden]{display:none}iframe,video,canvas{height:100%;width:100%;display:block;border:0}video{background:#101917}footer{display:flex;padding:6px 8px max(6px,env(safe-area-inset-bottom));gap:5px;background:#173b37}button{font:600 14px system-ui;border:0;border-radius:8px;cursor:pointer}footer button{flex:1;min-height:46px;color:white;background:transparent}footer button[aria-pressed=true]{color:#153c36;background:#f1efe5}.toolbar{position:absolute;bottom:12px;right:12px;display:flex;gap:4px}.toolbar button{background:#fff;color:#184741;box-shadow:0 1px 5px #0003;min-width:44px;height:44px}#drawing{background:white;display:grid;place-items:center;touch-action:none}#drawing img{width:100%;height:100%;object-fit:contain;pointer-events:none}.hint{position:absolute;left:10px;top:8px;background:#ffffffdc;border-radius:6px;padding:5px 8px;font-size:12px;pointer-events:none}#model canvas{touch-action:none}#drawing[hidden]{display:none}
+</style><main><section id="tour"><iframe title="Panorama walkthrough" src="tour.html"></iframe></section><section id="drawing" hidden><img src="plan.png" alt="Both flats with wall lengths in feet and inches and room areas in square feet"><span class="hint">Wall lengths · feet &amp; inches &nbsp; / &nbsp; Areas · ft²</span></section><section id="model" hidden><canvas aria-label="Rotatable reconstructed floor model"></canvas><span class="hint">Drag to rotate · Approximate wall geometry</span></section><section id="reel" hidden><video controls playsinline preload="none" src="reel.mp4"></video></section><button id="offline" hidden style="position:absolute;right:10px;top:10px;padding:8px 12px;background:#173b37;color:white" aria-live="polite">Save offline</button></main><footer aria-label="Views"><button data-tab="tour" aria-pressed="true">Tour</button><button data-tab="drawing" aria-pressed="false">2D plan</button><button data-tab="model" aria-pressed="false">3D floor</button><button data-tab="reel" aria-pressed="false">Hindi reel</button></footer><script src="geometry.js"></script><script>
+const byId=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),drawing=byId('drawing'),picture=drawing.querySelector('img');
+let angle=-.58,elevation=.91,scale3=1,scale2=1,panX=0,panY=0;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), faces=[];
+function prism(a,b,bottom,top){
+ const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<.1)return;
+ const nx=-dy/len*2.4,ny=dx/len*2.4;
+ const corners=[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]];
+ for(let i=0;i<4;i++){const p=corners[i],q=corners[(i+1)%4];faces.push({v:[[...p,bottom],[...q,bottom],[...q,top],[...p,top]],color:Math.abs(dx)>Math.abs(dy)?'#d3c2a7':'#c5b393'})}
+ faces.push({v:corners.map(p=>[...p,top]),color:'#fbf1dc'});
+}
+for(const wall of plan.walls){
+ for(let j=1;j<wall.points.length;j++){
+  const a=wall.points[j-1],b=wall.points[j],len=Math.hypot(b[0]-a[0],b[1]-a[1]),delta=p=>Math.hypot(p[0]-a[0],p[1]-a[1]);let prev=a;
+  const openings=wall.openings.map(([p,q,k])=>delta(p)<=delta(q)?[p,q,k]:[q,p,k]).sort((x,y)=>delta(x[0])-delta(y[0]));
+  for(const [p,q,k] of openings){prism(prev,p,0,118);prism(p,q,84,118);if(k==='window')prism(p,q,0,35);prev=q}
+  prism(prev,b,0,118);
+ }
+}
+const footprint=[];for(const wall of plan.walls){if(footprint.length&&wall.points[0].toString()!==footprint.at(-1).toString())break;footprint.push(...(footprint.length?wall.points.slice(1):wall.points))}
+function render(){
+ if(byId('model').hidden)return;
+ const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#eeeee6';ctx.fillRect(0,0,W,H);
+ const c=Math.cos(angle),s=Math.sin(angle),ce=Math.cos(elevation),se=Math.sin(elevation),k=Math.min(W/940,H/820)*scale3;
+ function project(p){let x=p[0]-400,y=p[1]-435,z=p[2]-44,u=x*c-y*s,v=x*s+y*c;return [W/2+k*u,H/2+k*(v*se-z*ce),v*ce+z*se]}
+ function poly(pts,col){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#605c492b';ctx.lineWidth=.65;ctx.stroke()}
+ poly(footprint.map(p=>project([...p,0])),'#b79978');
+ const items=faces.map(f=>{const points=f.v.map(project);return {points,color:f.color,depth:points.reduce((v,p)=>v+p[2],0)/points.length}}).sort((a,b)=>a.depth-b.depth);for(const f of items)poly(f.points,f.color);
+}
+function change2(){picture.style.transform='translate('+panX+'px,'+panY+'px) scale('+scale2+')'}
+function zoom(id,ratio){if(id==='model'){scale3=clamp(scale3*ratio,.65,4);render()}else{scale2=clamp(scale2*ratio,1,8);if(scale2===1)panX=panY=0;change2()}}
+for(const id of ['drawing','model']){
+ const el=byId(id),bar=document.createElement('div');bar.className='toolbar';
+ for(const [name,title,action] of [['−','Zoom out',()=>zoom(id,.8)],['+','Zoom in',()=>zoom(id,1.25)],['Reset','Reset view',()=>{if(id==='model'){scale3=1;angle=-.58;elevation=.91;render()}else{scale2=1;panX=panY=0;change2()}}]]){
+ const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-label',title);b.onclick=action;bar.append(b)}
+ el.append(bar);const touches=new Map();const gap=()=>{const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)};
+ el.onpointerdown=e=>{if(e.target.closest('button'))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId)};
+ el.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,last=touches.size===2?gap():0;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(last){zoom(id,gap()/last);return}if(id==='model'){angle+=dx*.009;elevation=clamp(elevation+dy*.006,.22,1.55);render()}else if(scale2>1){panX=clamp(panX+dx,-el.clientWidth*scale2/2,el.clientWidth*scale2/2);panY=clamp(panY+dy,-el.clientHeight*scale2/2,el.clientHeight*scale2/2);change2()}};
+ el.onpointerup=el.onpointercancel=e=>touches.delete(e.pointerId);el.onwheel=e=>{e.preventDefault();zoom(id,e.deltaY<0?1.12:.89)};
+}
+function show(id){for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;byId(b.dataset.tab).hidden=!on;b.setAttribute('aria-pressed',on)}if(id!=='reel')document.querySelector('video').pause();render()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));window.addEventListener('resize',render);
+</script><script>
+if('serviceWorker' in navigator && window.isSecureContext){
+ const save=byId('offline');navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async reg=>{
+ save.hidden=false;
+ const cache=await caches.open('flats-tour-v1');
+ if(await cache.match(new URL('offline-ready',location.href))){save.textContent='Saved offline';save.disabled=true}
+ save.onclick=()=>{save.disabled=true;save.textContent='Saving…';reg.active.postMessage('save')};
+ navigator.serviceWorker.addEventListener('message',e=>{save.textContent=e.data;save.disabled=e.data!=='Retry download'});
+ }).catch(()=>{});
+}
+</script></html>

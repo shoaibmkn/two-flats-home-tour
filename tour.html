@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Final Version · Walktour</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#182122;color:white;font:16px system-ui}#view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}#eye,#cube{position:absolute;left:50%;top:50%;transform-style:preserve-3d}#cube{left:0;top:0}.face{position:absolute;width:1002px;height:1002px;left:-501px;top:-501px;backface-visibility:hidden;pointer-events:none}.spot{position:absolute;left:-23px;top:-23px;border:2px solid white;border-radius:50%;width:46px;height:46px;background:#135c53dc;color:white;font:bold 24px system-ui;cursor:pointer}nav{position:fixed;left:14px;bottom:14px;right:14px;width:fit-content;max-width:calc(100% - 28px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#162728ed;border-radius:12px;padding:10px}select,button,a{font:inherit}nav select,nav a{padding:6px;color:#172827;background:#f4f3eb;border:0;border-radius:5px}small{padding:0 4px}
+.spot{background:transparent;border:0;display:grid;place-items:center}.spot[hidden]{display:none}.spot::before{content:"";width:29px;height:15px;border-radius:50%;border:2px solid white;background:#173f43a8;box-shadow:0 2px 6px #0008}.spot::after{content:"";position:absolute;width:8px;height:5px;background:white;border-radius:50%}.spot:hover::before,.spot:focus-visible::before{background:#19766d;transform:scale(1.13)}@media(max-width:700px){nav{bottom:8px;left:8px;right:8px;padding:6px}nav small{display:none}select{max-width:88vw;min-height:40px}} </style><main id="view" tabindex="0" aria-label="Interactive panorama"><canvas id="photo" style="width:100%;height:100%;display:block"></canvas><div id="cube" style="position:absolute;inset:0;pointer-events:none"></div></main><nav><select id="rooms" aria-label="Panorama station"></select><small>Drag to look · Click circles to walk · Scroll to zoom</small></nav><script>const stations = [{"name": "Living Room", "xy": ["134", "119"], "links": [{"to": 29, "yaw": 147.716, "pitch": 32}, {"to": 6, "yaw": 357.696, "pitch": 10.1}, {"to": 4, "yaw": 76.417, "pitch": 16.27}]}, {"name": "Hall", "xy": ["130", "46"], "links": [{"to": 4, "yaw": 178.243, "pitch": 20.55}, {"to": 8, "yaw": 294.62, "pitch": 29.52}]}, {"name": "Bedroom 1", "xy": ["62", "65"], "links": [{"to": 4, "yaw": 81.335, "pitch": 10}, {"to": 5, "yaw": 76.3, "pitch": 20.39}, {"to": 9, "yaw": 10.548, "pitch": 15.72}]}, {"name": "Hall & Kitchen", "xy": ["107", "139"], "links": [{"to": 33, "yaw": 329.89, "pitch": 32}]}, {"name": "Hall", "xy": ["131", "78"], "links": [{"to": 0, "yaw": 225.362, "pitch": 16.27}, {"to": 29, "yaw": 206.927, "pitch": 17.1}, {"to": 1, "yaw": 47.743, "pitch": 20.55}, {"to": 2, "yaw": 321.775, "pitch": 10}, {"to": 21, "yaw": 59.98, "pitch": 12.59}]}, {"name": "Bedroom 1", "xy": ["93", "74"], "links": [{"to": 2, "yaw": 329.847, "pitch": 20.39}]}, {"name": "Living Room", "xy": ["67", "112"], "links": [{"to": 0, "yaw": 11.776, "pitch": 10.1}, {"to": 15, "yaw": 135.049, "pitch": 32}]}, {"name": "Bathroom 1", "xy": ["80", "171"], "links": [{"to": 19, "yaw": 350.438, "pitch": 32}]}, {"name": "Kitchen", "xy": ["110", "39"], "links": [{"to": 1, "yaw": 250.665, "pitch": 29.52}]}, {"name": "Bathroom 1", "xy": ["89", "32"], "links": [{"to": 2, "yaw": 145.676, "pitch": 15.72}, {"to": 12, "yaw": 342.583, "pitch": 32}]}, {"name": "Untitled", "xy": ["167", "147"], "links": [{"to": 30, "yaw": 335.89, "pitch": 32}]}, {"name": "Bathroom 2", "xy": ["145", "32"], "links": [{"to": 17, "yaw": 79.896, "pitch": 32}]}, {"name": "Bathroom 1", "xy": ["94", "28"], "links": [{"to": 9, "yaw": 157.52, "pitch": 32}]}, {"name": "Hall & Kitchen", "xy": ["77", "144"], "links": [{"to": 33, "yaw": 332.064, "pitch": 22.48}, {"to": 20, "yaw": 146.664, "pitch": 32}]}, {"name": "Bedroom 2", "xy": ["118", "144"], "links": [{"to": 23, "yaw": 323.835, "pitch": 17.38}, {"to": 26, "yaw": 13.924, "pitch": 32}]}, {"name": "Living Room", "xy": ["63", "116"], "links": [{"to": 6, "yaw": 317.521, "pitch": 32}, {"to": 34, "yaw": 34.311, "pitch": 10.98}]}, {"name": "Bedroom 2", "xy": ["145", "49"], "links": [{"to": 21, "yaw": 299.014, "pitch": 25.09}]}, {"name": "Bathroom 2", "xy": ["157", "25"], "links": [{"to": 21, "yaw": 128.927, "pitch": 31.99}, {"to": 11, "yaw": 131.787, "pitch": 32}]}, {"name": "Bedroom 1", "xy": ["62", "149"], "links": [{"to": 20, "yaw": 126.529, "pitch": 32}]}, {"name": "Bathroom 1", "xy": ["71", "172"], "links": [{"to": 32, "yaw": 194.522, "pitch": 32}, {"to": 7, "yaw": 0.0, "pitch": 32}]}, {"name": "Bedroom 1", "xy": ["61", "147"], "links": [{"to": 13, "yaw": 210.607, "pitch": 32}, {"to": 18, "yaw": 292.285, "pitch": 32}, {"to": 31, "yaw": 358.195, "pitch": 20.23}]}, {"name": "Bedroom 2", "xy": ["169", "40"], "links": [{"to": 4, "yaw": 32.201, "pitch": 12.59}, {"to": 16, "yaw": 12.139, "pitch": 25.09}, {"to": 17, "yaw": 46.517, "pitch": 31.99}]}, {"name": "Bedroom 1", "xy": ["35", "169"], "links": [{"to": 31, "yaw": 33.653, "pitch": 32}]}, {"name": "Bedroom 2", "xy": ["156", "149"], "links": [{"to": 27, "yaw": 317.359, "pitch": 32}, {"to": 14, "yaw": 201.713, "pitch": 17.38}, {"to": 35, "yaw": 109.151, "pitch": 29.63}]}, {"name": "Hall & Kitchen", "xy": ["100", "164"], "links": [{"to": 34, "yaw": 265.378, "pitch": 32}, {"to": 27, "yaw": 217.988, "pitch": 11.41}]}, {"name": "Bedroom 2", "xy": ["154", "176"], "links": [{"to": 35, "yaw": 346.651, "pitch": 32}]}, {"name": "Bedroom 2", "xy": ["120", "147"], "links": [{"to": 14, "yaw": 203.146, "pitch": 32}]}, {"name": "Bedroom 2", "xy": ["157", "147"], "links": [{"to": 24, "yaw": 165.823, "pitch": 11.41}, {"to": 23, "yaw": 125.58, "pitch": 32}, {"to": 30, "yaw": 1.346, "pitch": 32}]}, {"name": "Untitled", "xy": ["169", "129"], "links": [{"to": 30, "yaw": 196.53, "pitch": 32}, {"to": 36, "yaw": 38.405, "pitch": 32}]}, {"name": "Living Room", "xy": ["146", "114"], "links": [{"to": 0, "yaw": 331.893, "pitch": 32}, {"to": 4, "yaw": 59.682, "pitch": 17.1}]}, {"name": "Untitled", "xy": ["167", "141"], "links": [{"to": 27, "yaw": 200.481, "pitch": 32}, {"to": 10, "yaw": 165.84, "pitch": 32}, {"to": 28, "yaw": 359.901, "pitch": 32}]}, {"name": "Bedroom 1", "xy": ["37", "169"], "links": [{"to": 20, "yaw": 37.007, "pitch": 20.23}, {"to": 22, "yaw": 270.284, "pitch": 32}, {"to": 32, "yaw": 82.58, "pitch": 23.9}]}, {"name": "Bedroom 1", "xy": ["64", "171"], "links": [{"to": 31, "yaw": 322.346, "pitch": 23.9}, {"to": 19, "yaw": 180.408, "pitch": 32}]}, {"name": "Hall & Kitchen", "xy": ["106", "144"], "links": [{"to": 34, "yaw": 314.408, "pitch": 30.47}, {"to": 3, "yaw": 132.534, "pitch": 32}, {"to": 13, "yaw": 31.053, "pitch": 22.48}]}, {"name": "Hall & Kitchen", "xy": ["102", "164"], "links": [{"to": 15, "yaw": 203.91, "pitch": 10.98}, {"to": 24, "yaw": 93.334, "pitch": 32}, {"to": 33, "yaw": 200.361, "pitch": 30.47}]}, {"name": "Bedroom 2", "xy": ["154", "170"], "links": [{"to": 23, "yaw": 28.573, "pitch": 29.63}, {"to": 25, "yaw": 203.998, "pitch": 32}]}, {"name": "Untitled", "xy": ["171", "127"], "links": [{"to": 28, "yaw": 219.496, "pitch": 32}]}];</script><script>
+const view=document.querySelector('#view'),eye=document.querySelector('#eye'),cube=document.querySelector('#cube'),rooms=document.querySelector('#rooms');
+const photos=stations.map((_,i)=>Array.from('frblud',face=>'panoramas/'+String(i).padStart(2,'0')+'-'+face+'.jpg'));let pixels=null, active=0, revision=0;const canvas=document.querySelector("#photo"),ctx=canvas.getContext("2d");let yaw=0,pitch=0,fov=85,drag=null;
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+function draw(){
+ if(!pixels)return;
+ const w=Math.min(1100,view.clientWidth),h=Math.round(w*view.clientHeight/view.clientWidth);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const im=ctx.createImageData(w,h),out=new Uint32Array(im.data.buffer),rad=Math.PI/180,f=h/(2*Math.tan(fov*rad/2)),cy=Math.cos(yaw*rad),sy=Math.sin(yaw*rad),cp=Math.cos(pitch*rad),sp=Math.sin(pitch*rad);
+ for(let j=0,t=0;j<h;j++){const yy=(j+.5-h/2)/f,Y=yy*cp+sp,level=cp-yy*sp;
+ for(let i=0;i<w;i++,t++){const xx=(i+.5-w/2)/f,X=cy*xx+sy*level,Z=cy*level-sy*xx,a=Math.abs(X),b=Math.abs(Y),c=Math.abs(Z);let k,u,v,den;
+ if(c>=a&&c>=b){k=Z>=0?0:2;den=c;u=Z>=0?X:-X;v=Y}
+ else if(a>=b){k=X>=0?1:3;den=a;u=X>=0?-Z:Z;v=Y}
+ else{k=Y<0?4:5;den=b;u=X;v=Y<0?Z:-Z}
+ const side=pixels[k].size,ix=clamp(Math.floor((1+u/den)*side/2),0,side-1),iy=clamp(Math.floor((1+v/den)*side/2),0,side-1);out[t]=pixels[k].data[iy*side+ix]}}
+ ctx.putImageData(im,0,0);
+ Array.from(cube.children).forEach((b,i)=>{const h=stations[active].links[i],el=h.pitch*rad,az=(h.yaw-yaw)*rad,x=Math.cos(el)*Math.sin(az),y=Math.sin(el),z=Math.cos(el)*Math.cos(az),depth=z*cp+y*sp; b.hidden=depth<.08;if(!b.hidden){b.style.left=(view.clientWidth/2+x/depth*f*view.clientWidth/w-23)+'px';b.style.top=(view.clientHeight/2+(y*cp-z*sp)/depth*f*view.clientWidth/w-23)+'px'}})
+ const placed=[];
+ for(const button of cube.children){
+   if(button.hidden)continue;
+   const left=parseFloat(button.style.left);let top=parseFloat(button.style.top);
+   while(placed.some(p=>Math.abs(left-p.left)<44&&Math.abs(top-p.top)<43))top-=44;
+   button.style.top=top+'px';placed.push({left,top});
+ }
+
+}
+async function loadFace(url){const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const context=c.getContext('2d');context.drawImage(img,0,0);return {size:img.width,data:new Uint32Array(context.getImageData(0,0,img.width,img.height).data.buffer)}}
+stations.forEach((s,i)=>rooms.add(new Option(String(i+1).padStart(2,'0')+' · '+s.name,i)));
+// Warm one likely destination while the visitor aims at its hotspot.
+let warmIndex=-1,warmPromise=null;
+const pending=new Map();
+function stationLoaded(i,urls){const ready=pending.get(i);if(ready)Promise.all(urls.map(loadFace)).then(ready.resolve,ready.reject).finally(()=>pending.delete(i))}
+function loadStation(i){
+ if(pending.has(i))return pending.get(i).promise;
+ let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});
+ pending.set(i,{resolve,reject,promise});const script=document.createElement('script');script.src='panoramas/'+i+'.js';script.onload=()=>script.remove();script.onerror=()=>{script.remove();pending.delete(i);reject(Error('Station could not load'))};document.head.append(script);return promise
+}
+function prepare(i){
+  if(i!==warmIndex){warmIndex=i;warmPromise=loadStation(i)}
+  return warmPromise;
+}
+const shortest=angle=>((angle+540)%360+360)%360-180;
+const stage=document.createElement('canvas');
+stage.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+const gl=stage.getContext('webgl',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:false});
+function makeTravelRenderer(){
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function attach(type,source){
+    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+  }
+  attach(gl.VERTEX_SHADER,'attribute vec2 pos;varying vec2 uv;void main(){uv=pos;gl_Position=vec4(pos,0.,1.);}');
+  attach(gl.FRAGMENT_SHADER,`precision highp float;
+    varying vec2 uv;uniform sampler2D src,dst;uniform vec2 lens,head,travel;
+    uniform float pitch,progress,stride,side;
+    vec3 direction(float yaw,float tilt){
+      vec2 q=uv*lens;float z=cos(tilt)+q.y*sin(tilt);
+      return normalize(vec3(q.x*cos(yaw)+z*sin(yaw),sin(tilt)-q.y*cos(tilt),z*cos(yaw)-q.x*sin(yaw)));
+    }
+    vec3 sampleRoom(sampler2D atlas,vec3 r){
+      vec3 a=abs(r);float face;vec2 st;
+      if(a.z>=a.x&&a.z>=a.y){face=r.z>0.?0.:2.;st=vec2(r.z>0.?r.x:-r.x,r.y)/a.z;}
+      else if(a.x>=a.y){face=r.x>0.?1.:3.;st=vec2(r.x>0.?-r.z:r.z,r.y)/a.x;}
+      else{face=r.y<0.?4.:5.;st=vec2(r.x,r.y<0.?r.z:-r.z)/a.y;}
+      st=clamp(st*.5+.5,vec2(.5/side),vec2(1.-.5/side));
+      return texture2D(atlas,(st+vec2(mod(face,3.),floor(face/3.)))/vec2(3.,2.)).rgb;
+    }
+    vec3 shifted(float angle,float bearing,float distance){
+      vec3 ray=direction(angle,pitch);
+      // Floor and ceiling shift faster than distant walls.
+      float depth=min(3.8,1.5/max(abs(ray.y),.001));
+      return ray*depth+distance*vec3(sin(bearing),0.,cos(bearing));
+    }
+    void main(){
+      vec3 a=sampleRoom(src,shifted(head.x,travel.x,stride*progress));
+      vec3 b=sampleRoom(dst,shifted(head.y,travel.y,-stride*(1.-progress)));
+      gl_FragColor=vec4(mix(a,b,smoothstep(.32,.76,progress)),1.);
+    }`);
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+  gl.useProgram(program);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(program,'pos');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const loc=name=>gl.getUniformLocation(program,name);
+  const uniforms=Object.fromEntries(['lens','head','travel','pitch','progress','stride','side'].map(n=>[n,loc(n)]));
+  const textures=[0,1].map(i=>{gl.uniform1i(loc(i?'dst':'src'),i);return gl.createTexture()});
+  function upload(faces,i){
+    const size=faces[0].size;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size*3,size*2,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    for(const [j,face] of faces.entries())gl.texSubImage2D(gl.TEXTURE_2D,0,(j%3)*size,Math.floor(j/3)*size,size,size,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(face.data.buffer));
+    for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.LINEAR);
+    for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
+  }
+  return async function(from,to,link,backBearing,startYaw,endYaw,startPitch,endPitch){
+    const rad=Math.PI/180;
+    stage.width=canvas.width;stage.height=canvas.height;gl.viewport(0,0,stage.width,stage.height);
+    upload(from,0);upload(to,1);gl.uniform1f(uniforms.side,from[0].size);
+    const half=Math.tan(fov*rad/2);
+    gl.uniform2f(uniforms.lens,half*stage.width/stage.height,half);
+    gl.uniform2f(uniforms.travel,link.yaw*rad,backBearing*rad);
+    const origin=stations[active].xy,target=stations[link.to].xy;
+    const stride=clamp(Math.hypot(target[0]-origin[0],target[1]-origin[1])*.024,.36,1.35);
+    gl.uniform1f(uniforms.stride,stride);
+    const turn=shortest(link.yaw-startYaw)*.55;
+    view.append(stage);
+    await new Promise(resolve=>{
+      let began;
+      function frame(now){
+        began??=now;const t=Math.min(1,(now-began)/(660+stride*255)),k=t*t*(3-2*t);
+        gl.uniform2f(uniforms.head,(startYaw+turn*k)*rad,(endYaw-turn*(1-k))*rad);
+        gl.uniform1f(uniforms.pitch,(startPitch+(endPitch-startPitch)*k)*rad);
+        gl.uniform1f(uniforms.progress,k);gl.drawArrays(gl.TRIANGLES,0,3);
+        if(t<1&&!gl.isContextLost())requestAnimationFrame(frame);else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+}
+let renderTravel;
+try{renderTravel=makeTravelRenderer()}catch{renderTravel=null}
+let walking=false;
+async function enter(i, link=null){
+  if(walking && link)return;
+  const token=++revision;
+  const source=active;
+  const animate=link && pixels && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const useGPU=animate && renderTravel && !gl.isContextLost();
+  const snapshot=animate && !useGPU
+    ? document.createElement('canvas') : null;
+  walking=true;
+  drag=null;
+  cube.hidden=true;
+  rooms.disabled=true;
+  try{
+    const next=await prepare(i);
+    if(token!==revision)return;
+    let dx=0,dy=0;
+    if(snapshot){
+      const button=cube.children[stations[source].links.indexOf(link)];
+      dx=view.clientWidth/2-parseFloat(button.style.left)-23;
+      dy=view.clientHeight/2-parseFloat(button.style.top)-23;
+      snapshot.width=canvas.width;snapshot.height=canvas.height;
+      snapshot.getContext('2d').drawImage(canvas,0,0);
+      snapshot.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      view.append(snapshot);
+    }
+    const reverse=stations[i].links.find(h=>h.to===source);
+    const bearing=link?(reverse?reverse.yaw+180:link.yaw):0;
+    const arrival=link?bearing+shortest(yaw-link.yaw)*.45:0;
+    const tilt=link?pitch*.75:0;
+    if(useGPU)await renderTravel(pixels,next,link,bearing,yaw,arrival,pitch,tilt);
+    yaw=arrival;pitch=tilt;
+    active=i;pixels=next;rooms.value=i;cube.replaceChildren();
+    buildHotspots(i);draw();
+    if(snapshot){
+      const move='translate('+dx*.36+'px,'+dy*.36+'px) scale(1.42)';
+      await snapshot.animate([
+        {transform:'none',opacity:1},
+        {transform:'translate('+dx*.12+'px,'+dy*.12+'px) scale(1.12)',opacity:.96,offset:.36},
+        {transform:move,opacity:0}
+      ],{duration:820,easing:'cubic-bezier(.35,.02,.25,1)',fill:'forwards'}).finished;
+    }
+  }finally{
+    stage.remove();snapshot?.remove();
+    if(token===revision){walking=false;rooms.disabled=false;cube.hidden=false}
+  }
+}
+function buildHotspots(i){
+  for(const h of stations[i].links){const b=document.createElement('button');b.className='spot';b.textContent='';b.title='Walk to '+stations[h.to].name+' · '+(h.to+1);b.setAttribute('aria-label',b.title);b.style.pointerEvents='auto';b.onpointerenter=b.onfocus=()=>{if(!walking)prepare(h.to)};b.onclick=()=>enter(h.to,h);cube.append(b)}}
+view.onpointerdown=e=>{if(walking||e.target.closest('button'))return;drag=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId)};
+view.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*0.16;pitch=clamp(pitch-(e.clientY-drag[1])*0.16,-90,90);drag=[e.clientX,e.clientY];draw()};
+view.onpointerup=view.onpointercancel=()=>drag=null;view.onwheel=e=>{e.preventDefault();if(walking)return;fov=clamp(fov+Math.sign(e.deltaY)*5,45,105);draw()};
+view.onkeydown=e=>{if(walking||!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=({'ArrowLeft':-8,'ArrowRight':8}[e.key]||0);pitch=clamp(pitch+({'ArrowUp':-8,'ArrowDown':8}[e.key]||0),-90,90);draw()};
+rooms.onchange=()=>enter(Number(rooms.value));window.onresize=draw;enter(0);
+</script></html>
