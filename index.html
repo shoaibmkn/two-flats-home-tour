@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Home Tour</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="home-192.png"><meta name="theme-color" content="#173b37"><style>
 *{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#173d39;font-family:system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:0;position:relative}section{position:absolute;inset:0;overflow:hidden}section[hidden]{display:none}iframe,video,canvas{height:100%;width:100%;display:block;border:0}video{background:#101917}footer{display:flex;padding:6px 8px max(6px,env(safe-area-inset-bottom));gap:5px;background:#173b37}button{font:600 14px system-ui;border:0;border-radius:8px;cursor:pointer}footer button{flex:1;min-height:46px;color:white;background:transparent}footer button[aria-pressed=true]{color:#153c36;background:#f1efe5}.toolbar{position:absolute;bottom:12px;right:12px;display:flex;gap:4px}.toolbar button{background:#fff;color:#184741;box-shadow:0 1px 5px #0003;min-width:44px;height:44px}#drawing{background:white;display:grid;place-items:center;touch-action:none}#drawing img{position:absolute;left:8px;top:40px;width:calc(100% - 16px);height:calc(100% - 100px);object-fit:contain;pointer-events:none}.hint{position:absolute;left:10px;top:8px;background:#ffffffdc;border-radius:6px;padding:5px 8px;font-size:12px;pointer-events:none}#model canvas{touch-action:none}#drawing[hidden]{display:none}
-</style><main><section id="tour"><iframe title="Panorama walkthrough" src="tour.html"></iframe></section><section id="drawing" hidden><img src="plan.png" alt="Both flats with wall lengths in feet and inches and room areas in square feet"><span class="hint">Wall lengths · feet &amp; inches &nbsp; / &nbsp; Areas · ft²</span></section><section id="model" hidden><canvas aria-label="Rotatable reconstructed floor model"></canvas><span class="hint">Drag to rotate · Approximate wall geometry</span></section><section id="reel" hidden><video controls playsinline preload="none" src="reel.mp4"></video></section><button id="offline" hidden style="position:absolute;right:10px;top:10px;padding:8px 12px;background:#173b37;color:white" aria-live="polite">Save offline</button></main><footer aria-label="Views"><button data-tab="tour" aria-pressed="true">Tour</button><button data-tab="drawing" aria-pressed="false">2D plan</button><button data-tab="model" aria-pressed="false">3D floor</button><button data-tab="reel" aria-pressed="false">Hindi reel</button></footer><script src="geometry.js"></script><script>
+</style><main><section id="tour"><iframe title="Panorama walkthrough" src="tour.html"></iframe></section><section id="drawing" hidden><img src="plan.png" alt="Both flats with wall lengths in feet and inches and room areas in square feet"><span class="hint">Wall lengths · feet &amp; inches &nbsp; / &nbsp; Areas · ft²</span></section><section id="model" hidden><canvas aria-label="Rotatable reconstructed floor model"></canvas><span class="hint">Drag to rotate · Ceiling 11 ft<br>Teal: bathroom loft at 7 ft · Storage up to 11 ft</span></section><section id="reel" hidden><video controls playsinline preload="none" src="reel.mp4"></video></section><button id="offline" hidden style="position:absolute;right:10px;top:10px;padding:8px 12px;background:#173b37;color:white" aria-live="polite">Save offline</button></main><footer aria-label="Views"><button data-tab="tour" aria-pressed="true">Tour</button><button data-tab="drawing" aria-pressed="false">2D plan</button><button data-tab="model" aria-pressed="false">3D floor</button><button data-tab="reel" aria-pressed="false">Hindi reel</button></footer><script src="geometry.js"></script><script>
 const byId=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),drawing=byId('drawing'),picture=drawing.querySelector('img');
 let angle=-.58,elevation=.91,scale3=1,scale2=1,panX=0,panY=0;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), faces=[];
@@ -11,12 +11,18 @@ function prism(a,b,bottom,top){
  for(let i=0;i<4;i++){const p=corners[i],q=corners[(i+1)%4];faces.push({v:[[...p,bottom],[...q,bottom],[...q,top],[...p,top]],color:Math.abs(dx)>Math.abs(dy)?'#d3c2a7':'#c5b393'})}
  faces.push({v:corners.map(p=>[...p,top]),color:'#fbf1dc'});
 }
+const ceiling=plan.ceiling_m/plan.scale,loftBase=plan.loft_base_m/plan.scale;
+for(const loft of plan.bathroom_lofts){
+ const [l,t,r,b]=loft.bounds;
+ // A datum surface marks the loft soffit. Slab thickness has not been measured.
+ faces.push({v:[[l,t,loftBase],[r,t,loftBase],[r,b,loftBase],[l,b,loftBase]],color:'#80ada7'});
+}
 for(const wall of plan.walls){
  for(let j=1;j<wall.points.length;j++){
   const a=wall.points[j-1],b=wall.points[j],len=Math.hypot(b[0]-a[0],b[1]-a[1]),delta=p=>Math.hypot(p[0]-a[0],p[1]-a[1]);let prev=a;
   const openings=wall.openings.map(([p,q,k])=>delta(p)<=delta(q)?[p,q,k]:[q,p,k]).sort((x,y)=>delta(x[0])-delta(y[0]));
-  for(const [p,q,k] of openings){prism(prev,p,0,118);prism(p,q,84,118);if(k==='window')prism(p,q,0,35);prev=q}
-  prism(prev,b,0,118);
+  for(const [p,q,k] of openings){prism(prev,p,0,ceiling);prism(p,q,84,ceiling);if(k==='window')prism(p,q,0,35);prev=q}
+  prism(prev,b,0,wall.height_m == null ? ceiling : wall.height_m/plan.scale);
  }
 }
 const footprint=[];for(const wall of plan.walls){if(footprint.length&&wall.points[0].toString()!==footprint.at(-1).toString())break;footprint.push(...(footprint.length?wall.points.slice(1):wall.points))}
